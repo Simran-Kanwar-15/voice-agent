@@ -1,0 +1,7 @@
+SpeechRecognition
+pyaudio
+requests
+beautifulsoup4
+pyttsx3
+python-dotenv
+google-generativeai

@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A.R.C. MISSION CONTROL | AI Research Collector</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        :root {
+            --bg-black: #000000;
+            --cyan: #00d4ff;
+            --cyan-glow: rgba(0, 212, 255, 0.4);
+            --red: #ff3e3e;
+            --red-glow: rgba(255, 62, 62, 0.4);
+            --text-dim: #8b949e;
+            --panel-bg: rgba(0, 212, 255, 0.05);
+            --border-style: 1px solid rgba(0, 212, 255, 0.2);
+            --accent-blue: #00d4ff;
+            --accent-green: #00ff88;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: crosshair; }
+
+        body {
+            background-color: var(--bg-black);
+            color: var(--cyan);
+            font-family: 'Space Grotesk', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            user-select: none;
+            background-image: radial-gradient(circle at 50% 50%, rgba(0, 212, 255, 0.05) 0%, transparent 70%);
+        }
+
+        /* --- UI Decorations --- */
+        .bracket { position: absolute; width: 40px; height: 40px; border: 2px solid var(--cyan); opacity: 0.4; z-index: 100; }
+        .top-left { top: 20px; left: 20px; border-right: none; border-bottom: none; }
+        .top-right { top: 20px; right: 20px; border-left: none; border-bottom: none; }
+        .bottom-left { bottom: 20px; left: 20px; border-right: none; border-top: none; }
+        .bottom-right { bottom: 20px; right: 20px; border-left: none; border-top: none; }
+
+        .hud-container {
+            display: grid;
+            grid-template-columns: 340px 1fr 340px;
+            height: 100vh;
+            padding: 40px;
+            gap: 20px;
+        }
+
+        /* --- Animations --- */
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes pulseCore { 0%, 100% { transform: scale(1); opacity: 0.8; box-shadow: 0 0 40px var(--cyan); } 50% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 80px var(--cyan); } }
+        @keyframes scan { 0% { top: -100%; } 100% { top: 100%; } }
+
+        /* --- Center Arc Display --- */
+        .center-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .arc-reactor {
+            width: 320px;
+            height: 320px;
+            border-radius: 50%;
+            border: 4px solid var(--cyan);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-bottom: 40px;
+        }
+
+        .reactor-outer {
+            position: absolute;
+            inset: -20px;
+            border: 2px dashed var(--cyan);
+            border-radius: 50%;
+            animation: rotate 30s linear infinite;
+            opacity: 0.2;
+        }
+
+        .reactor-core {
+            width: 90px;
+            height: 90px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 50px var(--cyan);
+            z-index: 10;
+        }
+
+        .active .reactor-core { animation: pulseCore 1s infinite; }
+
+        .red-accents {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 10px;
+            pointer-events: none;
+        }
+        .accent-bar { width: 4px; height: 50px; background: var(--red); box-shadow: 0 0 20px var(--red); }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        .title { font-size: 52px; font-weight: 700; letter-spacing: 24px; text-shadow: 0 0 20px var(--cyan); }
+        .subtitle { font-size: 12px; letter-spacing: 6px; color: var(--text-dim); text-transform: uppercase; margin-top: 8px; }
+
+        /* --- Panels --- */
+        .panel {
+            background: var(--panel-bg);
+            border: var(--border-style);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(5px);
+        }
+
+        .panel::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 1px;
+            background: var(--cyan);
+            box-shadow: 0 0 10px var(--cyan);
+            animation: scan 6s linear infinite;
+        }
+
+        .panel-title {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .stat-line { margin-bottom: 20px; }
+        .stat-label { font-size: 9px; color: var(--text-dim); margin-bottom: 6px; font-family: 'JetBrains Mono'; display: flex; justify-content: space-between; }
+        .progress-container { height: 4px; background: rgba(255,255,255,0.05); }
+        .progress-fill { height: 100%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); transition: width 0.4s; }
+
+        /* --- Log Feed --- */
+        .log-feed {
+            flex: 1;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            overflow-y: auto;
+            scrollbar-width: none;
+            color: var(--cyan);
+            opacity: 0.8;
+        }
+        .log-entry { margin-bottom: 10px; border-left: 2px solid var(--cyan); padding-left: 12px; animation: fadeIn 0.3s forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateX(-5px); } to { opacity: 1; transform: translateX(0); } }
+
+        /* --- Input Overlay --- */
+        .mission-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .mission-box {
+            width: 600px;
+            background: var(--bg-black);
+            border: 2px solid var(--cyan);
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 0 50px var(--cyan-glow);
+        }
+
+        .mission-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid var(--cyan);
+            color: var(--cyan);
+            font-size: 28px;
+            text-align: center;
+            padding: 10px;
+            outline: none;
+            font-family: 'Space Grotesk';
+            letter-spacing: 2px;
+            margin-top: 20px;
+        }
+
+        /* --- Bottom Controls --- */
+        .bottom-bar {
+            position: absolute;
+            bottom: 40px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .mic-btn {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            border: 3px solid var(--cyan);
+            background: transparent;
+            color: var(--cyan);
+            font-size: 32px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px var(--cyan-glow);
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+        .mic-btn:hover { transform: scale(1.1); box-shadow: 0 0 40px var(--cyan); }
+        .mic-label { font-size: 8px; letter-spacing: 2px; position: absolute; bottom: -20px; width: 120px; text-align: center; }
+
+        .waveform-container { display: flex; gap: 4px; height: 40px; align-items: flex-end; width: 120px; }
+        .wave-bar { width: 3px; background: var(--cyan); border-radius: 1px; }
+
+        /* --- Intelligence Grid --- */
+        .intel-card {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid var(--cyan);
+            padding: 12px;
+            margin-bottom: 12px;
+            animation: fadeIn 0.5s forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bracket top-left"></div>
+    <div class="bracket top-right"></div>
+    <div class="bracket bottom-left"></div>
+    <div class="bracket bottom-right"></div>
+
+    <div class="hud-container">
+        <!-- Left Panel -->
+        <div class="panel">
+            <div class="panel-title">SYSTEM TELEMETRY <span>ONLINE</span></div>
+            <div class="stat-line">
+                <div class="stat-label"><span>CPU CORE LOAD</span><span id="cpu-val">32%</span></div>
+                <div class="progress-container"><div class="progress-fill" id="cpu-bar" style="width: 32%"></div></div>
+            </div>
+            <div class="stat-line">
+                <div class="stat-label"><span>NEURAL RAM</span><span id="mem-val">48%</span></div>
+                <div class="progress-container"><div class="progress-fill" id="mem-bar" style="width: 48%"></div></div>
+            </div>
+            
+            <div class="panel-title" style="margin-top: 40px;">MISSION LOGS</div>
+            <div class="log-feed" id="log-feed">
+                <div class="log-entry">A.R.C. SYSTEM INITIALIZED.</div>
+                <div class="log-entry">WAITING FOR MISSION DEPLOYMENT...</div>
+            </div>
+        </div>
+
+        <!-- Center Display -->
+        <div class="center-display" id="main-scene">
+            <div class="header">
+                <div class="title">FRIDAY</div>
+                <div class="subtitle">PERSONAL ASSISTANT & MISSION CONTROL</div>
+            </div>
+
+            <div class="arc-reactor">
+                <div class="reactor-outer"></div>
+                <div class="red-accents">
+                    <div class="accent-bar"></div>
+                    <div class="accent-bar"></div>
+                </div>
+                <div class="reactor-core"></div>
+            </div>
+
+            <div id="status-text" style="font-family: 'JetBrains Mono'; font-size: 14px; letter-spacing: 4px;">SYSTEM STANDBY</div>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="panel">
+            <div class="panel-title">MISSION DATA HUB</div>
+            <div id="intel-grid" style="flex: 1; overflow-y: auto;">
+                <div style="text-align: center; color: var(--text-dim); font-size: 11px; margin-top: 100px;">NO ACTIVE DATA STREAM</div>
+            </div>
+            
+            <div class="panel-title" style="border: none; margin-top: auto;">
+                <button id="btn-download" style="width: 100%; background: transparent; border: 1px solid var(--cyan); color: var(--cyan); padding: 12px; font-family: 'JetBrains Mono'; font-size: 10px; cursor: pointer; display: none;">
+                    SYNCING EXCEL REPORT...
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="bottom-bar">
+        <div style="font-family: 'JetBrains Mono'; font-size: 12px; letter-spacing: 4px; opacity: 0.6;">SYSTEM STATUS: NOMINAL</div>
+        <div style="display: flex; align-items: center; gap: 40px;">
+            <div class="waveform-container" id="waves-left"></div>
+            <button class="mic-btn" id="btn-deploy">
+                <span>🎙️</span>
+                <span class="mic-label">INITIALIZE MISSION</span>
+            </button>
+            <div class="waveform-container" id="waves-right"></div>
+        </div>
+    </div>
+
+    <!-- Mission Input -->
+    <div class="mission-overlay" id="overlay">
+        <div class="mission-box">
+            <div style="font-size: 12px; letter-spacing: 4px;">DEFINE RESEARCH OBJECTIVE</div>
+            <input type="text" id="query-input" class="mission-input" placeholder="ENTER TOPIC..." autofocus>
+            <div style="font-size: 10px; color: var(--text-dim); margin-top: 20px;">PRESS [ENTER] TO DEPLOY AGENTS</div>
+        </div>
+    </div>
+
+    <script>
+        // --- API CONFIGURATION ---
+        const API_BASE = 'http://127.0.0.1:8000';
+        let isMissionActive = false;
+        let lastLogIdx = 0;
+
+        // --- UI INITIALIZATION ---
+        function setupUI() {
+            const createWaves = (id) => {
+                const el = document.getElementById(id);
+                for(let i=0; i<15; i++) {
+                    const bar = document.createElement('div');
+                    bar.className = 'wave-bar';
+                    bar.style.height = '5px';
+                    el.appendChild(bar);
+                }
+            };
+            createWaves('waves-left'); createWaves('waves-right');
+
+            setInterval(() => {
+                if(!isMissionActive) return;
+                document.querySelectorAll('.wave-bar').forEach(b => {
+                    b.style.height = (5 + Math.random() * 35) + 'px';
+                });
+            }, 100);
+
+            setInterval(() => {
+                const cpu = isMissionActive ? (70 + Math.random()*20) : (20 + Math.random()*10);
+                document.getElementById('cpu-val').textContent = Math.floor(cpu) + '%';
+                document.getElementById('cpu-bar').style.width = cpu + '%';
+                const mem = 45 + Math.random()*5;
+                document.getElementById('mem-val').textContent = Math.floor(mem) + '%';
+                document.getElementById('mem-bar').style.width = mem + '%';
+            }, 2000);
+        }
+
+        setupUI();
+
+        // --- Voice & Command Engine ---
+        class VoiceEngine {
+            constructor() {
+                this.recognition = null;
+                this.isListening = false;
+                this.hasHeardWakeWord = false;
+                this.btn = document.getElementById('btn-deploy');
+                this.statusText = document.getElementById('status-text');
+                
+                if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    this.recognition = new SpeechRecognition();
+                    this.recognition.continuous = true;
+                    this.recognition.interimResults = true;
+                    this.recognition.lang = 'en-US';
+
+                    this.recognition.onstart = () => {
+                        this.isListening = true;
+                        if (!this.hasHeardWakeWord) {
+                            this.statusText.textContent = "WAITING FOR WAKE WORD: 'HEY FRIDAY'...";
+                            this.statusText.style.color = '#f59e0b';
+                            addLog("VOICE INTERFACE ARMED. WAITING FOR 'HEY FRIDAY'...");
+                        } else {
+                            this.statusText.textContent = "LISTENING FOR COMMAND...";
+                            this.statusText.style.color = '#00ff88';
+                        }
+                        document.body.classList.add('active');
+                    };
+
+                    this.recognition.onresult = (event) => {
+                        let interimTranscript = '';
+                        let finalTranscript = '';
+
+                        for (let i = event.resultIndex; i < event.results.length; ++i) {
+                            if (event.results[i].isFinal) {
+                                finalTranscript += event.results[i][0].transcript;
+                            } else {
+                                interimTranscript += event.results[i][0].transcript;
+                            }
+                        }
+                        
+                        const currentText = (finalTranscript || interimTranscript).toLowerCase();
+                        
+                        const wakeWords = ["hey friday", "friday"];
+                        
+                        // Wake Word detection - only when we haven't heard it yet
+                        if (!this.hasHeardWakeWord) {
+                            if (wakeWords.some(w => currentText.includes(w))) {
+                                this.hasHeardWakeWord = true;
+                                this.statusText.textContent = "YES, AGENT?";
+                                this.statusText.style.color = 'var(--accent-blue)';
+                                addLog("WAKE WORD RECOGNIZED. NOW LISTENING FOR COMMAND...");
+                                
+                                // Check if there's also a command in the same utterance
+                                let commandOnly = currentText;
+                                for (let w of wakeWords) {
+                                    commandOnly = commandOnly.replace(w, '').trim();
+                                }
+                                if (commandOnly && finalTranscript) {
+                                    this.statusText.textContent = commandOnly.toUpperCase();
+                                    this.processCommand(finalTranscript);
+                                    this.hasHeardWakeWord = false;
+                                    return;
+                                }
+                                return;
+                            } else {
+                                this.statusText.textContent = "WAITING FOR 'HEY FRIDAY'...";
+                                return;
+                            }
+                        }
+
+                        // Process Command - only when we have heard wake word
+                        if (this.hasHeardWakeWord && currentText) {
+                            this.statusText.textContent = currentText.toUpperCase();
+                            this.statusText.style.color = finalTranscript ? 'var(--accent-blue)' : '#ff3e3e';
+                            
+                            if (finalTranscript) {
+                                // Only process if it's not just the wake word repeated
+                                const isJustWakeWord = wakeWords.some(w => currentText.trim() === w);
+                                if (!isJustWakeWord) {
+                                    this.processCommand(finalTranscript);
+                                }
+                                // Reset wake word state after command
+                                this.hasHeardWakeWord = false;
+                            }
+                        }
+                    };
+
+                    this.recognition.onerror = (event) => {
+                        console.error("Speech Error", event.error);
+                        // Don't stop on no-speech error, just restart
+                        if (event.error !== 'no-speech' && event.error !== 'aborted') {
+                            this.stop();
+                        }
+                    };
+
+                    this.recognition.onend = () => {
+                        // Auto-restart if we were listening
+                        if (this.isListening) {
+                            try {
+                                this.recognition.start();
+                            } catch(e) {
+                                this.stop();
+                            }
+                        }
+                    };
+                }
+            }
+
+            toggle() {
+                if (this.isListening) {
+                    this.recognition.stop();
+                    this.isListening = false;
+                    this.hasHeardWakeWord = false;
+                    this.statusText.textContent = "SYSTEM STANDBY";
+                    this.statusText.style.color = '#00d4ff';
+                    document.body.classList.remove('active');
+                } else {
+                    this.hasHeardWakeWord = false;
+                    this.recognition.start();
+                }
+            }
+
+            stop() {
+                if (this.isListening) {
+                    try { this.recognition.stop(); } catch(e) {}
+                    this.isListening = false;
+                }
+                this.hasHeardWakeWord = false;
+                this.statusText.textContent = "SYSTEM STANDBY";
+                this.statusText.style.color = '#00d4ff';
+                document.body.classList.remove('active');
+            }
+
+            async processCommand(cmd) {
+                addLog(`VOICE CMD: "${cmd}"`);
+                this.statusText.textContent = "SENDING...";
+                this.statusText.textContent = "PROCESSING...";
+
+                try {
+                    console.log("Sending command to API:", cmd);
+                    const res = await fetch(`${API_BASE}/voice-command`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ command: cmd })
+                    });
+                    console.log("API Response:", res);
+                    
+                    if (res.ok) {
+                        const data = await res.json();
+                        addLog("COMMAND SENT TO FRIDAY CORE.");
+                        
+                        if (data.intent === 'research' && data.query) {
+                            addLog(`STARTING AI RESEARCH MISSION: "${data.query}"`);
+                            this.stop(); // Stop listening during scraping to avoid capturing feedback
+                            startMission(data.query);
+                        } else {
+                            setTimeout(() => {
+                                this.statusText.textContent = "AWAITING NEXT COMMAND";
+                                this.statusText.style.color = '#f59e0b';
+                            }, 2000);
+                        }
+                    }
+                } catch (e) {
+                    addLog("CORE CONNECTION ERROR: " + e.message);
+                    this.statusText.textContent = "CONNECTION ERROR";
+                    this.statusText.style.color = '#ff3e3e';
+                }
+            }
+        }
+
+        const voice = new VoiceEngine();
+        const btnDeploy = document.getElementById('btn-deploy');
+        const overlay = document.getElementById('overlay');
+        const queryInput = document.getElementById('query-input');
+
+        btnDeploy.onclick = () => {
+            if (isMissionActive) return;
+            if (voice.recognition) {
+                voice.toggle();
+            } else {
+                overlay.style.display = 'flex';
+                queryInput.focus();
+            }
+        };
+
+        queryInput.onkeypress = (e) => {
+            if(e.key === 'Enter') {
+                const q = queryInput.value.trim();
+                if(q) {
+                    overlay.style.display = 'none';
+                    startMission(q);
+                }
+            }
+        };
+
+        async function startMission(query) {
+            lastLogIdx = 0; // Reset log index for new mission
+            try {
+                const res = await fetch(`${API_BASE}/start-mission`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({query})
+                });
+
+                if(!res.ok) throw new Error("API UNREACHABLE");
+
+                isMissionActive = true;
+                document.body.classList.add('active');
+                document.getElementById('status-text').textContent = "AGENTS DEPLOYED";
+                document.getElementById('status-text').style.color = '#00d4ff';
+                
+                document.getElementById('intel-grid').innerHTML = '';
+                document.getElementById('btn-download').style.display = 'none';
+                addLog(`MISSION DEPLOYED: ${query}`);
+
+                // POLLING WITH ANTI-CACHE TIMESTAMP
+                const statusPoll = setInterval(async () => {
+                    const r = await fetch(`${API_BASE}/status?t=${Date.now()}`);
+                    const s = await r.json();
+                    
+                    if(s.current_step === 'COMPLETE') {
+                        clearInterval(statusPoll); clearInterval(logPoll);
+                        finishMission();
+                    } else if(s.current_step === 'ERROR') {
+                        clearInterval(statusPoll); clearInterval(logPoll);
+                        addLog(`MISSION ERROR: ${s.error}`);
+                        isMissionActive = false;
+                        // Reactivate voice assistant
+                        setTimeout(() => { voice.toggle(); }, 2000);
+                    }
+                }, 1000);
+
+                const logPoll = setInterval(async () => {
+                    const r = await fetch(`${API_BASE}/logs?t=${Date.now()}`);
+                    const d = await r.json();
+                    if(d.logs.length > lastLogIdx) {
+                        d.logs.slice(lastLogIdx).forEach(msg => addLog(msg));
+                        lastLogIdx = d.logs.length;
+                    }
+                }, 1500);
+
+            } catch(e) {
+                alert("CORE CONNECTION FAILED: " + e.message);
+            }
+        }
+
+        function addLog(msg) {
+            const feed = document.getElementById('log-feed');
+            const div = document.createElement('div');
+            div.className = 'log-entry';
+            div.textContent = `> ${msg}`;
+            feed.appendChild(div);
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        async function finishMission() {
+            isMissionActive = false;
+            document.body.classList.remove('active');
+            document.getElementById('status-text').textContent = "MISSION COMPLETE";
+            document.getElementById('status-text').style.color = '#00ff88';
+            
+            // Fetch latest data with anti-cache timestamp
+            const res = await fetch(`${API_BASE}/data?t=${Date.now()}`);
+            const data = await res.json();
+            
+            const grid = document.getElementById('intel-grid');
+            grid.innerHTML = '';
+            data.records.slice(0, 5).forEach(r => {
+                const card = document.createElement('div');
+                card.className = 'intel-card';
+                card.innerHTML = `
+                    <div style="font-weight: 700; font-size: 13px;">${r["Website Name"]}</div>
+                    <div style="font-size: 9px; color: var(--text-dim); margin-top: 4px;">${r["Category/Type"]}</div>
+                `;
+                grid.appendChild(card);
+            });
+
+            document.getElementById('btn-download').style.display = 'block';
+            document.getElementById('btn-download').textContent = "DOWNLOAD EXCEL REPORT";
+            document.getElementById('btn-download').onclick = () => {
+                window.location.href = `${API_BASE}/download`;
+            };
+            addLog("ALL DATA SYNCED. MISSION SUCCESS.");
+            
+            // Reactivate the voice assistant automatically after mission completes
+            setTimeout(() => {
+                voice.toggle(); 
+            }, 3000);
+        }
+
+        // Startup Sync Check
+        async function checkActiveMission() {
+            try {
+                const r = await fetch(`${API_BASE}/status?t=${Date.now()}`);
+                if (!r.ok) return;
+                const s = await r.json();
+                
+                if (s.is_running) {
+                    addLog(`RECONNECTED TO ACTIVE MISSION: "${s.last_query}"`);
+                    isMissionActive = true;
+                    document.body.classList.add('active');
+                    document.getElementById('status-text').textContent = "AGENTS DEPLOYED";
+                    document.getElementById('status-text').style.color = '#00d4ff';
+                    
+                    // Resume Polling with anti-cache
+                    const statusPoll = setInterval(async () => {
+                        const r2 = await fetch(`${API_BASE}/status?t=${Date.now()}`);
+                        const s2 = await r2.json();
+                        
+                        if(s2.current_step === 'COMPLETE') {
+                            clearInterval(statusPoll); clearInterval(logPoll);
+                            finishMission();
+                        } else if(s2.current_step === 'ERROR') {
+                            clearInterval(statusPoll); clearInterval(logPoll);
+                            addLog(`MISSION ERROR: ${s2.error}`);
+                            isMissionActive = false;
+                            setTimeout(() => { voice.toggle(); }, 2000);
+                        }
+                    }, 1000);
+
+                    const logPoll = setInterval(async () => {
+                        const r2 = await fetch(`${API_BASE}/logs?t=${Date.now()}`);
+                        const d = await r2.json();
+                        if(d.logs.length > lastLogIdx) {
+                            d.logs.slice(lastLogIdx).forEach(msg => addLog(msg));
+                            lastLogIdx = d.logs.length;
+                        }
+                    }, 1500);
+                }
+            } catch (e) {
+                console.log("Backend offline or unreachable on startup");
+            }
+        }
+        
+        // Execute sync check
+        checkActiveMission();
+    </script>
+</body>
+</html>

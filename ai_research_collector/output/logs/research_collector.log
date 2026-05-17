@@ -1,0 +1,63 @@
+[2026-05-15 20:40:43] [INFO] User query received: 'search all Best AI tools for students'
+[2026-05-15 20:40:43] [INFO] Pipeline started for query: 'search all Best AI tools for students'
+[2026-05-15 20:40:44] [ERROR] No search results found for query
+[2026-05-15 21:06:24] [INFO] All modules working!
+[2026-05-15 21:15:16] [INFO] User query received: 'AI writing tools'
+[2026-05-15 21:15:16] [INFO] Pipeline started for query: 'AI writing tools'
+[2026-05-15 21:15:22] [INFO] Found 10 search results
+[2026-05-15 21:15:22] [ERROR] Unexpected error: name 'tqdm' is not defined
+Traceback (most recent call last):
+  File "D:\SIN\ai agent\ai_research_collector\main.py", line 169, in <module>
+    run_pipeline(query)
+    ~~~~~~~~~~~~^^^^^^^
+  File "D:\SIN\ai agent\ai_research_collector\main.py", line 125, in run_pipeline
+    records = scraper.scrape_all(results)
+  File "D:\SIN\ai agent\ai_research_collector\scraper.py", line 314, in scrape_all
+    with tqdm(total=len(search_results), desc="Scraping websites...", unit="page") as pbar:
+         ^^^^
+NameError: name 'tqdm' is not defined
+[2026-05-15 21:17:25] [ERROR] Unexpected error: 'charmap' codec can't encode characters in position 0-43: character maps to <undefined>
+Traceback (most recent call last):
+  File "D:\SIN\ai agent\ai_research_collector\main.py", line 167, in <module>
+    print_banner()
+    ~~~~~~~~~~~~^^
+  File "D:\SIN\ai agent\ai_research_collector\main.py", line 46, in print_banner
+    print("╔══════════════════════════════════════════╗")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ratho\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode characters in position 0-43: character maps to <undefined>
+[2026-05-15 21:20:22] [ERROR] Unexpected error: EOF when reading a line
+Traceback (most recent call last):
+  File "D:\SIN\ai agent\ai_research_collector\main.py", line 165, in <module>
+    query = get_user_query()
+  File "D:\SIN\ai agent\ai_research_collector\main.py", line 73, in get_user_query
+    query = input("\nEnter your research topic or search query: ").strip()
+            ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+EOFError: EOF when reading a line
+[2026-05-15 21:22:36] [INFO] Pipeline started for query: 'AI chatbots'
+[2026-05-15 21:22:42] [INFO] Found 10 search results
+[2026-05-15 21:22:42] [ERROR] Unexpected error: name 'tqdm' is not defined
+Traceback (most recent call last):
+  File "D:\SIN\ai agent\ai_research_collector\main.py", line 177, in <module>
+    run_pipeline(query)
+    ~~~~~~~~~~~~^^^^^^^
+  File "D:\SIN\ai agent\ai_research_collector\main.py", line 123, in run_pipeline
+    records = scraper.scrape_all(results)
+  File "D:\SIN\ai agent\ai_research_collector\scraper.py", line 314, in scrape_all
+    with tqdm(total=len(search_results), desc="Scraping websites...", unit="page") as pbar:
+         ^^^^
+NameError: name 'tqdm' is not defined
+[2026-05-15 21:25:43] [INFO] Pipeline started for query: 'AI chatbots'
+[2026-05-15 21:25:52] [INFO] Found 10 search results
+[2026-05-15 21:26:53] [INFO] Scraped 10 pages
+[2026-05-15 21:26:53] [INFO] Raw JSON saved to output\raw_data_2026-05-15.json
+[2026-05-15 21:26:53] [INFO] Excel export complete: output\ai_research_2026-05-15.xlsx
+[2026-05-15 21:26:53] [INFO] Pipeline completed in 70.5 seconds
+[2026-05-15 21:29:27] [INFO] Pipeline started for query: 'AI chatbots'
+[2026-05-15 21:29:33] [INFO] Found 10 search results
+[2026-05-15 21:30:28] [INFO] Scraped 10 pages
+[2026-05-15 21:30:28] [INFO] Raw JSON saved to output\raw_data_2026-05-15.json
+[2026-05-15 21:30:28] [INFO] Excel export complete: output\ai_research_2026-05-15.xlsx
+[2026-05-15 21:30:28] [INFO] Pipeline completed in 61.3 seconds
