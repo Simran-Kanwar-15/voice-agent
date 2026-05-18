@@ -73,6 +73,23 @@ python main.py
 - **Blocked Requests**: Some sites have aggressive bot-detection. The scraper will automatically fallback to search snippets if a page is blocked.
 - **Excel Formatting Issues**: Ensure `openpyxl` is correctly installed via the requirements file.
 
+## Deployment
+
+### Option 1: Render.com (Recommended)
+
+1. **Push to GitHub** - Ensure all files are committed and pushed.
+2. **Create Render Account** at https://render.com
+3. **Create New Web Service**:
+   - Connect your GitHub repo
+   - Set root directory to `ai_research_collector`
+   - Build command: `pip install -r requirements.txt`
+   - Start command: `python api.py`
+4. **Deploy** - Render will automatically detect Python and deploy.
+
+Your app will be live at: `https://your-service-name.onrender.com`
+
+**Note**: The web dashboard requires the backend to be running. Use the `/dashboard` endpoint to view the UI.
+
 ## Roadmap
 - [ ] **Async Scraping**: Switch to `aiohttp` for 10x faster scraping performance.
 - [ ] **AI Summarization**: Integrate LLMs to summarize scraped text into bullet points.

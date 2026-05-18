@@ -1,0 +1,10 @@
+database:
+  type: psql
+  plan: free
+services:
+- type: web
+  name: ai-research-collector
+  runtime: python311
+  buildCommand: pip install -r requirements.txt
+  startCommand: python api.py
+  plan: free

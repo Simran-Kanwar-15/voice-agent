@@ -1,7 +1,5 @@
-SpeechRecognition
-pyaudio
-requests
-beautifulsoup4
-pyttsx3
+flask
+flask-cors
 python-dotenv
-google-generativeai
+requests
+gunicorn
