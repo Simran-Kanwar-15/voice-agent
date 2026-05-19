@@ -806,7 +806,15 @@
                 <div class="progress-container"><div class="progress-fill" id="mem-bar" style="width: 48%"></div></div>
             </div>
             
-            <div class="panel-title" style="margin-top: 40px;">MISSION LOGS</div>
+            <div class="stat-line" style="margin-top: 25px; padding-top: 15px; border-top: 1px dashed rgba(0, 229, 255, 0.15);">
+                <div class="stat-label"><span>CORE API ADDR</span><span id="api-status-dot" class="pulse-online" style="background: #00ff88; box-shadow: 0 0 10px rgba(0, 255, 136, 0.5);"></span></div>
+                <div style="display: flex; gap: 8px; margin-top: 6px; width: 100%;">
+                    <input type="text" id="api-url-input" style="flex: 1; background: rgba(0,0,0,0.4); border: 1px solid rgba(0, 229, 255, 0.25); color: var(--cyan); font-family: 'JetBrains Mono', monospace; font-size: 9px; padding: 5px 8px; border-radius: 4px; outline: none; transition: border 0.2s;" placeholder="http://127.0.0.1:8000">
+                    <button id="btn-save-api" style="background: rgba(0, 229, 255, 0.08); border: 1px solid var(--cyan); color: var(--cyan); padding: 5px 10px; font-family: 'JetBrains Mono', monospace; font-size: 8px; cursor: pointer; border-radius: 4px; font-weight: 700; transition: all 0.2s; letter-spacing: 0.5px;">SAVE</button>
+                </div>
+            </div>
+            
+            <div class="panel-title" style="margin-top: 30px;">MISSION LOGS</div>
             <div class="log-feed" id="log-feed">
                 <div class="log-entry">A.R.C. SYSTEM INITIALIZED.</div>
                 <div class="log-entry">WAITING FOR MISSION DEPLOYMENT...</div>
@@ -894,9 +902,38 @@
 
     <script>
         // --- API CONFIGURATION ---
-        const API_BASE = 'http://127.0.0.1:8000';
+        let API_BASE = localStorage.getItem('ARC_API_BASE') || 'http://127.0.0.1:8000';
         let isMissionActive = false;
         let lastLogIdx = 0;
+
+        // Initialize Telemetry API Input and Save Handler
+        document.addEventListener('DOMContentLoaded', () => {
+            const apiInput = document.getElementById('api-url-input');
+            const saveBtn = document.getElementById('btn-save-api');
+            const dot = document.getElementById('api-status-dot');
+            
+            if (apiInput) apiInput.value = API_BASE;
+            
+            if (saveBtn) {
+                saveBtn.onclick = () => {
+                    const newVal = apiInput.value.trim();
+                    if (newVal) {
+                        API_BASE = newVal;
+                        localStorage.setItem('ARC_API_BASE', newVal);
+                        addLog(`SYSTEM: DIRECT CORE API LINK ROUTED TO ${newVal}`);
+                        
+                        if (dot) {
+                            dot.style.background = '#f59e0b';
+                            dot.style.boxShadow = '0 0 10px rgba(245, 158, 11, 0.5)';
+                            setTimeout(() => {
+                                dot.style.background = '#00ff88';
+                                dot.style.boxShadow = '0 0 10px rgba(0, 255, 136, 0.5)';
+                            }, 1000);
+                        }
+                    }
+                };
+            }
+        });
 
         // --- SYSTEM STATE DRIVE ENGINE ---
         // Coordinates HUD visuals, animations, status bars, and mic states in unison.
